@@ -1,0 +1,89 @@
+name: Release build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            artifact: x265-4.4-patman-windows-x64.zip
+          - name: linux-x64
+            os: ubuntu-latest
+            artifact: x265-4.4-patman-linux-x64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install nasm (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y nasm
+
+      - name: Install nasm (Windows)
+        if: runner.os == 'Windows'
+        run: choco install nasm -y
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S source -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_MULTILIB=ON \
+            -DENABLE_SHARED=OFF \
+            -DENABLE_CLI=ON \
+            -DENABLE_AVISYNTH=ON \
+            -DENABLE_VAPOURSYNTH=ON \
+            -DSTATIC_LINK_CRT=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Locate binary and verify
+        shell: bash
+        run: |
+          BIN=$(find build -name "x265" -o -name "x265.exe" | head -1)
+          echo "binary: $BIN"
+          "$BIN" --version
+          mkdir -p dist
+          cp "$BIN" dist/
+          cp COPYING dist/ 2>/dev/null || true
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/* -DestinationPath ${{ matrix.artifact }}
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czf ${{ matrix.artifact }} -C dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: false

@@ -225,8 +225,8 @@ private:
 
         std::fprintf(optFP, "b-frames %d\n",          p_param->bframes);
         std::fprintf(optFP, "b-pyramid %d\n",         p_param->bBPyramid);
-        std::fprintf(optFP, "input-timebase-num %d\n",  inputInfo.timebaseNum);
-        std::fprintf(optFP, "input-timebase-den %d\n",  inputInfo.timebaseDenom);
+        std::fprintf(optFP, "input-timebase-num %d\n",  p_param->fpsDenom);
+        std::fprintf(optFP, "input-timebase-den %d\n",  p_param->fpsNum);
         std::fprintf(optFP, "output-fps-num %u\n",    p_param->fpsNum);
         std::fprintf(optFP, "output-fps-den %u\n",    p_param->fpsDenom);
         std::fprintf(optFP, "source-width %d\n",      p_param->sourceWidth);
