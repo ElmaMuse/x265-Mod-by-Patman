@@ -34,6 +34,10 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install nasm -y
 
+      - name: Tag local tree as 4.4 for version string
+        shell: bash
+        run: git tag -f 4.4
+
       - name: Configure
         shell: bash
         run: |
