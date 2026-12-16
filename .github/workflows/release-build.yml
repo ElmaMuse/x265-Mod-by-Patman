@@ -36,7 +36,9 @@ jobs:
 
       - name: Tag local tree as 4.4 for version string
         shell: bash
-        run: git tag -f 4.4
+        run: |
+          git tag -l 'v*' | xargs -r git tag -d
+          git tag -f 4.4
 
       - name: Configure
         shell: bash
