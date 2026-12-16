@@ -25,6 +25,8 @@ jobs:
             artifact: x265-4.4-patman-linux-x64.tar.gz
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install nasm (Linux)
         if: runner.os == 'Linux'
